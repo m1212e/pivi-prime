@@ -1,61 +1,59 @@
-// Entry point of the Prime Video app: speaks the host protocol over stdin/stdout
-// (see @pivi/sdk/protocol.ts). Amazon Prime Video has no public API: its catalog lives
-// behind the app's private, account-gated endpoints, and every stream it
-// serves is Widevine-DRM protected, which pivi's player cannot decrypt.
-//
-// So this app is a status screen instead of pretending: it explains what is
-// missing, and is the schema-conformant place a real catalog plugs into
-// (a `catalog.ts`, domains in the manifest, the `playback` feature).
-import type { UiNode } from '@pivi/sdk/ui';
+// Entry point of the app: speaks the host protocol over stdin/stdout (see
+// @pivi/sdk/protocol.ts). The service has no public API and every stream it
+// serves is Widevine-DRM protected, which pivi's player cannot decrypt. So
+// instead of pretending to be a catalog, the app hands the service over to
+// the paired phone: its start page, a few shortcuts and search, all opened
+// there in the service's own app. The screen says why, honestly.
 import { defineApp } from '@pivi/sdk/app';
-
-const SCREEN_ID = 'browse';
-
-function mainView(): UiNode {
-	return {
-		type: 'container',
-		direction: 'column',
-		center: true,
-		panel: true,
-		children: [
-			{ type: 'text', value: 'Nothing to browse here yet', variant: 'headline' },
-			{
-				type: 'text',
-				value: "Prime Video's catalog is only reachable through its own apps, behind the account.",
-				variant: 'body',
-				lines: 3
-			},
-			{
-				type: 'text',
-				value: "Every stream it serves is Widevine-DRM protected, which pivi's player cannot decrypt.",
-				variant: 'body',
-				lines: 3
-			},
-			{
-				type: 'text',
-				value: "Playback will not work here until pivi's player supports DRM.",
-				variant: 'body',
-				lines: 3
-			}
-		]
-	};
-}
+import { OPEN_ON_PHONE_INTERVAL_MS } from '@pivi/sdk/limits';
+import { pickLocale } from '@pivi/sdk/locale';
+import {
+	addRecent,
+	buildScreen,
+	initialState,
+	isSection,
+	normalizeQuery,
+	SCREEN_ID,
+	type State
+} from './screen';
+import { SERVICE } from './service';
+import { LANGS, strings } from './strings';
 
 let activated = false;
+let state: State = initialState();
+let lastSentToPhone = -Infinity;
 
 function publishScreen() {
+	const lang = pickLocale(app.locale, LANGS, 'en');
 	app.publishScreen({
 		screenId: SCREEN_ID,
-		root: {
-			type: 'container',
-			direction: 'row',
-			alignStart: true,
-			children: [
-				{ type: 'container', direction: 'column', width: '14rem', sticky: true, children: [] },
-				{ type: 'container', direction: 'column', grow: true, children: [mainView()] }
-			]
-		}
+		root: buildScreen(state, strings(lang, SERVICE.name), SERVICE, lang)
 	});
+}
+
+function onSearch(value: unknown) {
+	const query = normalizeQuery(value);
+	if (!query) return;
+	// The host drops this without a paired phone, and when it comes within a few
+	// seconds of the last one, so a quick second search isn't even tried. The
+	// screen keeps a button for it, which also says why when it can't send.
+	const now = Date.now();
+	const send = now - lastSentToPhone >= OPEN_ON_PHONE_INTERVAL_MS;
+	if (send) {
+		lastSentToPhone = now;
+		app.openOnPhone(SERVICE.searchUrl(query));
+	}
+	state = { ...state, lastQuery: query, lastSent: send, recent: addRecent(state.recent, query) };
+	publishScreen();
+}
+
+function onUiEvent(eventId: string, value: unknown) {
+	if (eventId === 'search') return onSearch(value);
+	const section = /^nav:(.+)$/.exec(eventId)?.[1];
+	if (section && isSection(section) && section !== state.section) {
+		state = { ...state, section };
+		publishScreen();
+	}
 }
 
 const app = defineApp(() => ({
@@ -64,8 +62,11 @@ const app = defineApp(() => ({
 		publishScreen();
 	},
 
-	// Nothing on the screen depends on the locale, but republishing is cheap.
 	onLocale() {
 		if (activated) publishScreen();
+	},
+
+	onUiEvent(event) {
+		if (event.screenId === SCREEN_ID) onUiEvent(event.eventId, event.value);
 	}
 }));

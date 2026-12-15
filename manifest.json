@@ -1,8 +1,8 @@
 {
 	"id": "prime",
 	"name": "Amazon Prime",
-	"version": "0.1.0",
-	"description": "Amazon Prime Video on the TV: catalog status and what is missing",
+	"version": "0.2.0",
+	"description": "Open Prime Video, your watchlist and searches on your paired phone, and why it can't play on the TV",
 	"protocol": 2,
 	"features": [
 		"screen"

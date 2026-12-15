@@ -10,19 +10,36 @@ protocol. The comments in `node_modules/@pivi/sdk/src/*.ts` are the specificatio
 
 ## Files
 
-- `manifest.json`: what the app is and which features it implements. Deliberately no `network`
-  permission: the app doesn't reach anything yet.
-- `main.ts`: connects the app to pivi with `defineApp` and publishes the status screen.
+- `manifest.json`: what the app is and which features it implements. Only `screen`, and
+  deliberately no `network` permission: the app reaches nothing, it only hands links to the phone.
+- `service.ts`: everything specific to Prime Video: the links the phone opens and the search URL.
+- `strings.ts`: the app's text in English and German, written around the service's name.
+- `screen.ts`: the one screen (`browse`) as plain data, built from the app's state. Pure, tested
+  in `screen.spec.ts`.
+- `main.ts`: connects the app to pivi with `defineApp`, routes UI events and sends searches to
+  the phone.
 
-## What is implemented, what is missing
+`main.ts`, `screen.ts`, `screen.spec.ts` and `strings.ts` are the same in the Netflix, Prime
+Video and Disney+ apps; only `service.ts` differs. Keep them in step.
 
-The screen the app publishes explains it, and it is the whole app so far: A real catalog needs Amazon's private, account-gated API plus a Widevine-DRM
-capable player, which pivi doesn't have.
+## What the app does
 
-A real version would add a `catalog.ts` talking to the service's endpoints (each host listed in
-the manifest's `network.domains`), screens to browse and search it, the `dashboard` and
-`playback` features, and sign-in. The playback feature additionally needs pivi's player to
-support Widevine DRM, which it does not today.
+A sidebar with three sections:
+
+- **Watch**: buttons that open Prime Video's start page and shortcuts (the watchlist) on the paired phone,
+  through the `openOnPhone` action, so the host shows an error on the button when no phone is
+  paired.
+- **Search**: a search field on the TV. Submitting sends the results page to the phone
+  (`app.openOnPhone`, skipped when it would hit the host's 5 second limit, then the screen asks for
+  a press instead) and keeps the last few searches as buttons, in memory only.
+- **Why not on the TV?**: the honest explanation.
+
+## What is missing, and why
+
+A real catalog would need Prime Video's private, account-gated API, and playback a Widevine-DRM
+capable player, which pivi's player is not: the license exchange only works for clients Prime Video
+has approved. No open source player streams Prime Video for this reason. The phone links are plain
+https URLs; if Prime Video changes its paths (search especially), update `service.ts`.
 
 ## Commands
 

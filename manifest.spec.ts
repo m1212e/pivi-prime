@@ -15,7 +15,8 @@ describe('the Prime Video app manifest', () => {
 
 	it('declares what the app actually does', () => {
 		// Only `screen`: there is no catalog to browse and no playable stream,
-		// so no `dashboard` and no `playback` until the service is reachable.
+		// so no `dashboard` and no `playback`. Links go to the phone, which
+		// needs no `network` permission: the app itself reaches nothing.
 		expect(manifest.features).toEqual(['screen']);
 		expect(manifest.permissions).toEqual([]);
 		expect(manifest.entryScreenId).toBe('browse');
