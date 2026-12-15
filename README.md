@@ -1,10 +1,12 @@
 # Amazon Prime Video
 
-Catalog status screen for the TV. An app for [pivi](https://github.com/m1212e/pivi).
+Prime Video on the TV, as far as it can go: a shortcut from the TV to Prime Video on your phone. An app for
+[pivi](https://github.com/m1212e/pivi).
 
-This app is a status screen, not a catalog: Amazon Prime Video has no public API and every stream it serves
-is Widevine-DRM protected, which pivi's player cannot decrypt. See `AGENTS.md` for what a real
-version would need.
+Prime Video has no public API and every stream it serves is Widevine-DRM protected, which pivi's
+player cannot decrypt. So the app doesn't pretend to be a catalog. It opens Prime Video on the
+paired phone instead (the start page, the watchlist, and a search typed on the TV), in Prime Video's own
+app when it is installed, and explains why it can't play on the TV. See `AGENTS.md`.
 
 ```sh
 bun install
